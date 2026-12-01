@@ -2003,11 +2003,15 @@ vary the number of holes and start seeds
 <p><b class="enum">Origin</b>: traditional
 <p><b class="enum">Region</b>: Eastern Africa
 <h3 id="Gelech" class="game_desc">Gelech</h3>
-<p>Sow in in the direction of your choice from holes that are not across from
+<p>Sow in the direction of your choice from holes that are not across from
 singles.
-<p>Before each sow, if any holes on your side of the board have 1s, capture
-any seeds across from them. Then sow as normal. No other capture is
-provided.
+<p>Before each sow, if any holes on your side of the board have single seeds,
+capture any seeds across from those holes. Then sow as normal. No other
+capture is provided.
+<p>The dynamics of Mancala Games requires that you pick your move, then the
+presow capture is done before the seeds are sown. Therefore, if you pick a
+move from a hole with one seed, the seeds opposite will be captured then
+the single seed will be sown in the selected direction.
 <p>Played in rounds. A round ends when either player cannot move. Any seeds
 remaining on the board go to the last player to move.
 <p>Goal: win 10 games. The Game Tally, available to be displayed via the
@@ -2312,12 +2316,16 @@ case, unclaimed seeds do not score.
 <p><b class="enum">Region</b>: Eastern Africa
 <h3 id="Huroy" class="game_desc">Huroy</h3>
 <p>Sow in the direction of your choice.
-<p>Before each sow, if any holes on your side of the board have 1s, capture
-any seeds across from them. Then sow as normal. No other capture is
-provided.
+<p>Before each sow, if any holes on your side of the board have single seeds,
+capture any seeds across from those holes. Then sow as normal. No other
+capture is provided.
+<p>The dynamics of Mancala Games requires that you pick your move, then the
+presow capture is done before the seeds are sown. Therefore, if you pick a
+move from a hole with one seed, the seeds opposite will be captured then
+the single seed will be sown in the selected direction.
 <p>Played in rounds. A round ends when either player cannot move. Any seeds
 remaining on the board go to the last player to move.
-<p>Goal: win 10 games.  The Game Tally, available to be displayed via the
+<p>Goal: win 10 games. The Game Tally, available to be displayed via the
 Display menu, shows progress toward that goal.
 <p>Variant:
 <ul><li class="helptext">
@@ -3304,7 +3312,7 @@ also captured.
 </div>
 <p><b class="enum">Rules</b>: Russ, Laurence. Mancala Games. 1984. p20.
 <p><b class="enum">Deviation</b>: <a href="game_params.html#skip_start">SKIP_START</a> is set; it's not clear from the
-stated game rules if it should be.
+stated game rules if it should be. A variant allows it to be turned off.
 <p><b class="enum">Origin</b>: traditional
 <p><b class="enum">Region</b>: Central Africa
 <h3 id="Mbothe" class="game_desc">Mbothe</h3>
@@ -3411,6 +3419,9 @@ this game in the mancala.ini file).
 odd board sizes 5 to 15
 <li class="helptext">
 2 to 8 start seeds
+<li class="helptext">
+<nolink>mikro_tsoro::single_sow - Only do a single sow. Seeds are
+captured by pulling them across the board.
 </ul>
 <div class="cols_row">
   <div class="column2">
@@ -5503,15 +5514,16 @@ tournaments that have included this game.
     <p class="param"><a href="#Meusuëb">Meusuëb</a></p>
     <p class="param"><a href="#Micro-Wari">Micro-Wari</a></p>
     <p class="param"><a href="#mikro tsoro">mikro tsoro</a></p>
+    <p class="param">&emsp;&ensp;single_sow</p>
     <p class="param"><a href="#Modiar">Modiar</a></p>
     <p class="param"><a href="#Motiq">Motiq</a></p>
     <p class="param"><a href="#Nambayi">Nambayi</a></p>
     <p class="param"><a href="#NamNam">NamNam</a></p>
     <p class="param"><a href="#Ndoto">Ndoto</a></p>
     <p class="param">&emsp;&ensp;Bao</p>
-    <p class="param"><a href="#No Sides Child">No Sides Child</a></p>
   </div>
   <div class="column3">
+    <p class="param"><a href="#No Sides Child">No Sides Child</a></p>
     <p class="param"><a href="#NoCapt">NoCapt</a></p>
     <p class="param"><a href="#NoSides">NoSides</a></p>
     <p class="param"><a href="#NS_Kalah">NS_Kalah</a></p>

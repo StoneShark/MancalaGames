@@ -7,7 +7,7 @@
    "game_info": {
       "name": "mikro tsoro",
       "about": "<text_section>",
-      "crosscapt": true,
+      "crosscapt": 1,
       "goal": 1,
       "mlaps": 1,
       "sow_direct": 1,
@@ -16,6 +16,14 @@
    "player": {
       "scorer": {
          "mx_seeds_m": 8
+      }
+   },
+   "variants": {
+      "mikro tsoro": { },
+      "single_sow": {
+         "mlaps": 0,
+         "sow_rule": 0,
+         "capt_type": 7
       }
    },
    "vari_params": {
@@ -49,5 +57,8 @@ Variation:
 - odd board sizes 5 to 15
 
 - 2 to 8 start seeds
+
+- <nolink>mikro_tsoro::single_sow - Only do a single sow. 
+Seeds are captured by pulling them across the board.
 </about>
 </text_section>

@@ -27,8 +27,11 @@
          "mx_seeds_m": 1
       }
    },
+   "vari_params": {
+      "skip_start": "include"
+   },
    "rules": "Russ, Laurence. Mancala Games. 1984. p20.",
-   "deviation": "SKIP_START is set; it's not clear from the stated game rules if it should be.",
+   "deviation": "<text_section>",
    "origin": "traditional",
    "region": "Central Africa"
 }
@@ -45,4 +48,8 @@ makes either 2 or 4).  As long as there is an unbroken group of holes
 containing 2 or 4 seeds immediately preceding the final hole sown,
 these holes are also captured.
 </about>
+<deviation>
+SKIP_START is set; it's not clear from the stated game rules if it should be.
+A variant allows it to be turned off.
+</deviation>
 </text_section>
