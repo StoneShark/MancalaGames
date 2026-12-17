@@ -16,6 +16,8 @@ import gratuitous
 import minimax
 import montecarlo_ts as mcts
 import negamax
+import re_learn_td
+import rltd
 import rule_tester
 import share_one
 
@@ -25,10 +27,13 @@ from game_logger import game_log
 MINIMAXER = 'minimaxer'
 NEGAMAXER = 'negamaxer'
 MCTS = 'montecarlo_ts'
+RLTD = 're_learn_td'
 
 ALGORITHM_DICT = {MINIMAXER: minimax.MiniMaxer,
                   NEGAMAXER: negamax.NegaMaxer,
-                  MCTS: mcts.MonteCarloTS}
+                  MCTS: mcts.MonteCarloTS,
+                  RLTD: re_learn_td.ReLearnTD,
+                  }
 
 # one for each difficulty level
 AI_PARAM_DEFAULTS = {ckey.MM_DEPTH: [1, 1, 3, 5],
@@ -70,6 +75,8 @@ class ScoreParams:
 
 class AiPlayer(ai_interface.AiPlayerIf):
     """The wrapper for the configuration and the algorithm."""
+
+    # pylint: disable=too-many-public-methods
 
     def __init__(self, game, player_dict):
 
@@ -131,6 +138,10 @@ class AiPlayer(ai_interface.AiPlayerIf):
             mcts_pouts = self.ai_params[ckey.MCTS_POUTS][value]
             self.algo.set_params(mcts_bias, mcts_nodes, mcts_pouts)
 
+        elif isinstance(self.algo, re_learn_td.ReLearnTD):
+            # TODO set difficulty for RLTD
+            print("TODO set difficulty for RLTD")
+
         else:
             ualgo_msg = "Unknown algo type, don't know how to set difficulty."
             raise ValueError(ualgo_msg)
@@ -156,7 +167,7 @@ class AiPlayer(ai_interface.AiPlayerIf):
 
 
     def collect_scorers(self):
-        """Collect the list of scorers.
+        """Collect the list of scorers and their multipliers.
         This must be called if any of the multipliers are enabled/disabled."""
         # pylint: disable=too-complex
         # pylint: disable=too-many-branches
@@ -164,40 +175,46 @@ class AiPlayer(ai_interface.AiPlayerIf):
         self.scorers = []
 
         if self.sc_params.mx_rturn_a:
-            self.scorers += [self._score_repeat_turn]
+            self.scorers += [(1.0,  # value is add in not multiplier
+                              self.score_repeat_turn)]
 
         if self.sc_params.mx_stores_m:
             if self.game.info.child_type:
-                self.scorers += [self._score_child_stores]
+                self.scorers += [(self.sc_params.mx_stores_m,
+                                  self.score_child_stores)]
             else:
-                self.scorers += [self._score_stores]
+                self.scorers += [(self.sc_params.mx_stores_m,
+                                  self.score_stores)]
 
         if self.game.info.child_type and self.sc_params.mx_child_cnt_m:
-            self.scorers += [self._score_children]
+            self.scorers += [self.score_children]
 
         if self.sc_params.mx_easy_rand_a:
-            self.scorers += [self._score_easy]
+            self.scorers += [(1.0,   # value is used for random choice not multiplier
+                              self.score_easy)]
 
         if self.sc_params.mx_access_m:
-            self.scorers += [self._score_access]
+            self.scorers += [(self.sc_params.mx_access_m,
+                              self.score_access)]
 
         scorers = [('mx_evens_m',
-                     self._score_cnt_evens,
-                     self._score_diff_evens),
+                     self.score_cnt_evens,
+                     self.score_diff_evens),
                     ('mx_seeds_m',
-                     self._score_cnt_seeds,
-                     self._score_diff_seeds),
+                     self.score_cnt_seeds,
+                     self.score_diff_seeds),
                     ('mx_empties_m',
-                     self._score_cnt_empties,
-                     self._score_diff_empties)]
+                     self.score_cnt_empties,
+                     self.score_diff_empties)]
 
         for param, cnt_func, diff_func in scorers:
-            if getattr(self.sc_params, param):
+            pvalue = getattr(self.sc_params, param)
+            if pvalue:
 
                 if self.mm_score_counts:
-                    self.scorers += [cnt_func]
+                    self.scorers += [(pvalue, cnt_func)]
                 else:
-                    self.scorers += [diff_func]
+                    self.scorers += [(pvalue, diff_func)]
 
 
     def clear_history(self):
@@ -206,9 +223,15 @@ class AiPlayer(ai_interface.AiPlayerIf):
         self.algo.clear_history()
 
 
+    # needed as 'property' for RLTD
+    MAX_PLAYER = False
+
+
     def is_max_player(self):
-        """Return True if 'score' maximizes for the current player."""
-        return self.game.turn is False
+        """Return True if 'score' maximizes for the current player.
+
+        This called before game.move so game.turn is the player to move."""
+        return self.game.turn is self.MAX_PLAYER
 
 
     def score(self, end_cond):
@@ -218,14 +241,14 @@ class AiPlayer(ai_interface.AiPlayerIf):
         Always score the boards or the AI makes stupid moves once it
         knows it lost."""
 
-        sval = self._score_endgame(end_cond)
+        sval = self.score_endgame(end_cond)
         if sval is None:
             sval = 0
 
-        return sval + sum(scorer(end_cond) for scorer in self.scorers)
+        return sval + sum(scorer(end_cond) * mult for mult, scorer in self.scorers)
 
 
-    def _score_endgame(self, end_cond):
+    def score_endgame(self, end_cond):
         """Score the end game conditions.
         return None if not scored."""
 
@@ -238,8 +261,9 @@ class AiPlayer(ai_interface.AiPlayerIf):
         return None
 
 
-    def _score_repeat_turn(self, end_cond):
-        """Score a repeat turn."""
+    def score_repeat_turn(self, end_cond):
+        """Score a repeat turn.
+		On repeat turn game.turn is the previous and next mover."""
 
         if end_cond == gi.WinCond.REPEAT_TURN:
             mult = -1 if self.game.turn else 1
@@ -248,16 +272,16 @@ class AiPlayer(ai_interface.AiPlayerIf):
         return 0
 
 
-    def _score_stores(self, _):
+    def score_stores(self, _):
         """Score the stores and children."""
 
         store_f = self.game.store[False]
         store_t = self.game.store[True]
 
-        return (store_f - store_t) * self.sc_params.mx_stores_m
+        return store_f - store_t
 
 
-    def _score_child_stores(self, _):
+    def score_child_stores(self, _):
         """Score the stores and children."""
 
         store_f = self.game.store[False]
@@ -269,19 +293,19 @@ class AiPlayer(ai_interface.AiPlayerIf):
             elif self.game.child[loc] is True:
                 store_t += self.game.board[loc]
 
-        return (store_f - store_t) * self.sc_params.mx_stores_m
+        return store_f - store_t
 
 
-    def _score_children(self, _):
+    def score_children(self, _):
         """Score children on each side of the board.
         More children, more places to capture."""
 
         child_f = self.game.child.count(False)
         child_t = self.game.child.count(True)
-        return (child_f - child_t) * self.sc_params.mx_child_cnt_m
+        return child_f - child_t
 
 
-    def _score_diff_evens(self, _):
+    def score_diff_evens(self, _):
         """Score evens on each side of the board.
         If capturing on evens, having evens prevents captures."""
 
@@ -298,10 +322,10 @@ class AiPlayer(ai_interface.AiPlayerIf):
                 elif who is False:
                     even_f += 1
 
-        return (even_f - even_t) * self.sc_params.mx_evens_m
+        return even_f - even_t
 
 
-    def _score_cnt_evens(self, _):
+    def score_cnt_evens(self, _):
         """Score count of evens on the whole board.
         To make min values best for true, mult by -1.
         If capturing on evens, having evens prevents captures."""
@@ -312,10 +336,10 @@ class AiPlayer(ai_interface.AiPlayerIf):
                              and not self.game.board[loc] % 2)
         tmult = -1 if self.game.turn else 1
 
-        return even_cnt * self.sc_params.mx_evens_m * tmult
+        return even_cnt * tmult
 
 
-    def _score_diff_seeds(self, _):
+    def score_diff_seeds(self, _):
         """Score the seeds on each side of the board.
         Sometimes hoarding seeds is a good strategy."""
 
@@ -329,10 +353,10 @@ class AiPlayer(ai_interface.AiPlayerIf):
                 elif who is False:
                     sum_f += self.game.board[loc]
 
-        return (sum_f - sum_t) * self.sc_params.mx_seeds_m
+        return sum_f - sum_t
 
 
-    def _score_cnt_seeds(self, _):
+    def score_cnt_seeds(self, _):
         """Score count of seeds remaining on the board.
         To make min values best for true, mult by -1."""
 
@@ -340,10 +364,10 @@ class AiPlayer(ai_interface.AiPlayerIf):
         seeds_sum = sum(self.game.board[loc]
                         for loc in range(self.game.cts.dbl_holes)
                         if self.game.child[loc] is None)
-        return seeds_sum * self.sc_params.mx_seeds_m * tmult
+        return seeds_sum * tmult
 
 
-    def _score_diff_empties(self, _):
+    def score_diff_empties(self, _):
         """Score the number of empties on each side of the board.
         Without empties, cross captures cannot occur."""
 
@@ -357,20 +381,20 @@ class AiPlayer(ai_interface.AiPlayerIf):
                 elif who is False:
                     empty_f += 1
 
-        return (empty_f - empty_t) * self.sc_params.mx_empties_m
+        return empty_f - empty_t
 
 
-    def _score_cnt_empties(self, _):
+    def score_cnt_empties(self, _):
         """Score the count of empties on the board.
         To make min values best for true, mult by -1."""
 
         empties = sum(1 for loc in range(self.game.cts.dbl_holes)
                       if not self.game.board[loc])
         tmult = -1 if self.game.turn else 1
-        return empties * self.sc_params.mx_empties_m * tmult
+        return empties * tmult
 
 
-    def _score_easy(self, _):
+    def score_easy(self, _):
         """When the difficulty is easy,
         add a small random value to the score, i.e. introduce
         a scoring error."""
@@ -407,8 +431,7 @@ class AiPlayer(ai_interface.AiPlayerIf):
 
                 self.game.state = saved_state
 
-        return ((len(access[False]) - len(access[True]))
-                * self.sc_params.mx_access_m)
+        return len(access[False]) - len(access[True])
 
 
 # %%  rule dict
@@ -439,6 +462,14 @@ def mcts_no_hidden_state(game):
                 or ginfo.round_fill in (gi.RoundFill.SHORTEN,
                                         gi.RoundFill.SHORTEN_ALL)
                 or allowables.DontUndoMoveOne.include(game))
+
+
+def rltd_available(game):
+    """Return true if a rltd nn file is available."""
+
+    return (game.filename
+            and rltd.ReTempDiffNNet.config_file_avail(game.filename))
+
 
 
 def test_player_rules(pdict, game):
@@ -591,3 +622,6 @@ def test_player_rules(pdict, game):
         # game.mcount, game.rturn_cnt, or game.inhibitor are excluded
         # mostly a choice to keep the node dictionary smaller
         # and not deal with the mess that was mcount for more state data
+
+
+# TODO add rules for rltd

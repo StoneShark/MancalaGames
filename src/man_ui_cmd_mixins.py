@@ -359,8 +359,10 @@ class AiCtrlMenuMixin:
 
         nega = not ai_player.negamax_no_repeat_turn(self.game)
         mcts = not ai_player.mcts_no_hidden_state(self.game)
+        rltd = ai_player.rltd_available(self.game)
+
         from_file = hasattr(self.game, ckey.FILENAME)
-        algo_change =  from_file and (nega or mcts)
+        algo_change = from_file and (nega or mcts or rltd)
 
         self._algo = tk.StringVar(self, self._get_algo_name())
 
@@ -377,6 +379,12 @@ class AiCtrlMenuMixin:
                                 command=self._change_algo,
                                 variable=self._algo, value='montecarlo_ts',
                                 state=tk.NORMAL if mcts else tk.DISABLED)
+
+        algmenu.add_radiobutton(label="Re Learn TD",
+                                command=self._change_algo,
+                                variable=self._algo, value='re_learn_td',
+                                state=tk.NORMAL if rltd else tk.DISABLED)
+
 
         aimenu.add_cascade(label='Algorithm', menu=algmenu,
                            state=tk.NORMAL if algo_change else tk.DISABLED)
@@ -855,8 +863,8 @@ class DebugMenuMixin:
     def _print_scorers(self):
         """Print the names of the ai scorer functions."""
 
-        for scorer in self.player.scorers:
-            print(scorer.__name__)
+        for param, scorer in self.player.scorers:
+            print(param, scorer.__name__)
 
 
     def _eval_moves(self):
