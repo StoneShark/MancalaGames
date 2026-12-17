@@ -1,3 +1,6 @@
+Analysis scripts generally best to run with -OO optimization option.
+
+
 Top level analysis scripts:
 
 challenge.py     Use exper_config to select game and configure players

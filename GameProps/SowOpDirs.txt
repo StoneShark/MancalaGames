@@ -7,29 +7,20 @@
    "game_info": {
       "name": "SowOpDirs",
       "about": "<text_section>",
-      "capt_side": 0,
       "evens": true,
       "mustpass": true,
+      "capt_side": 0,
       "skip_start": true,
       "sow_direct": 2,
       "stores": true
    },
    "player": {
-      "algorithm": "minimaxer",
-      "difficulty": 1,
-      "ai_active": false,
-      "scorer": {
-         "mx_access_m": 0,
-         "mx_child_cnt_m": 0,
-         "mx_easy_rand_a": 0,
-         "mx_empties_m": 0,
-         "mx_evens_m": 2,
-         "mx_rturn_a": 0,
-         "mx_seeds_m": 0,
-         "mx_stores_m": 4
-      },
       "ai_params": {
          "mm_depth": [ 1, 1, 5, 7 ]
+      },
+      "scorer": {
+         "mx_stores_m": 4,
+         "mx_evens_m": 2
       }
    },
    "origin": "example"
@@ -39,7 +30,7 @@
 The first player picks their sow direction for the game. The second
 player will sow in the opposite direction for the game.
 
-Capture on either side on evens. Players must pass if they do not have 
+Capture on either side on evens. Players must pass if they do not have
 a valid move.
 </about>
 </text_section>

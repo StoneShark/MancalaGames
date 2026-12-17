@@ -93,6 +93,10 @@ def define_get_game(depth):
             self.node = value[0]
             self.turn = value[1]
 
+        @property
+        def board_state(self):
+            return (self.node, self.turn)
+
         def get_turn(self):
             return self.turn
 

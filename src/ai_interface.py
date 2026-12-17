@@ -56,6 +56,13 @@ class AiGameIf(abc.ABC):
         """Provide a means to get and set the state of the game.
         The state must be immutable."""
 
+    @property
+    @abc.abstractmethod
+    def board_state(self):
+        """Provide a means to get state without any of the history
+        elements of the game.
+        The state must be immutable."""
+
 
 class AiPlayerIf(abc.ABC):
     """Required interfaces for a player by
